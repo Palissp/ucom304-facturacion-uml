@@ -4,14 +4,16 @@ skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 skinparam sequenceMessageAlign center
+mainframe sd SEQ02 Emitir la factura electrónica
 actor Vendedor
 participant ":Factura" as F
 participant ":ComprobanteElectronico" as C
 actor SRI
 participant ":RegistroBitacora" as B
 
-Vendedor -> F : emitir()
-F -> F : tienePendiente()
+Vendedor -> F ++ : emitir()
+F -> F ++ : tienePendiente()
+deactivate F
 alt solicitud pendiente
   F --> Vendedor : emisión impedida
 else sin solicitud pendiente
@@ -19,21 +21,27 @@ else sin solicitud pendiente
     create C
     F -> C : «create»
   end
-  F -> C : firmar()
-  F -> C : enviar()
+  F -> C ++ : firmar()
+  deactivate C
+  F -> C ++ : enviar()
   C -> SRI : comprobante firmado
   alt autorizada
     SRI --> C : autorizada
-    C -> C : marcarEstado(autorizada)
+    C -> C ++ : marcarEstado(autorizada)
+    deactivate C
   else no autorizada
     SRI --> C : no autorizada, motivo
-    C -> C : marcarEstado(noAutorizada, motivo)
+    C -> C ++ : marcarEstado(noAutorizada, motivo)
+    deactivate C
   else falla de envío
-    C -> C : marcarEstado(pendienteEnvio)
+    C -> C ++ : marcarEstado(pendienteEnvio)
+    deactivate C
   end
-  C --> F : estado
+  C --> F -- : estado
   note over F : si autorizada:\nestado = emitida
-  F -> B : registrar(vendedor, emisión, estado)
+  F -> B ++ : registrar(vendedor, emisión, estado)
+  deactivate B
   F --> Vendedor : estado de autorización
 end
+deactivate F
 @enduml

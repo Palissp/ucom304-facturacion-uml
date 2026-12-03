@@ -4,6 +4,7 @@ skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 skinparam sequenceMessageAlign center
+mainframe sd SEQ01 Aplicar y autorizar un descuento
 actor Vendedor
 participant ":Factura" as F
 participant ":ReglaDescuento" as R
@@ -11,37 +12,45 @@ participant ":SolicitudDescuento" as S
 actor Gerente
 participant ":RegistroBitacora" as B
 
-Vendedor -> F : aplicarDescuento(p)
+Vendedor -> F ++ : aplicarDescuento(p)
 alt p < 0 o p > 100
   F --> Vendedor : valor rechazado
 else else
-  F -> R : requiereAutorizacion(p)
-  R --> F : requiere: Booleano
+  F -> R ++ : requiereAutorizacion(p)
+  R --> F -- : requiere: Booleano
   alt no requiere
-    F -> F : recalcular()
-    F -> B : registrar(vendedor, descuento, p)
+    F -> F ++ : recalcular()
+    deactivate F
+    F -> B ++ : registrar(vendedor, descuento, p)
+    deactivate B
     F --> Vendedor : descuento aplicado
   else requiere autorización
     create S
     F -> S : «create» (p, vendedor)
-    F -> S : notificar()
+    F -> S ++ : notificar()
     S -> Gerente : aviso de solicitud
+    deactivate S
     F --> Vendedor : solicitud pendiente
     alt autoriza
-      Gerente -> S : autorizar(gerente)
-      S -> F : recalcular()
-      S -> B : registrar(gerente, autorización, p)
-      S --> Vendedor : estado: autorizada
+      Gerente -> S ++ : autorizar(gerente)
+      S -> F ++ : recalcular()
+      deactivate F
+      S -> B ++ : registrar(gerente, autorización, p)
+      deactivate B
+      S --> Vendedor -- : estado: autorizada
     else rechaza
-      Gerente -> S : rechazar(gerente)
-      S -> B : registrar(gerente, rechazo, p)
-      S --> Vendedor : estado: rechazada
+      Gerente -> S ++ : rechazar(gerente)
+      S -> B ++ : registrar(gerente, rechazo, p)
+      deactivate B
+      S --> Vendedor -- : estado: rechazada
     else 15 min sin respuesta
-      S -> S : vencer()
+      S -> S ++ : vencer()
       note right : {15 min, D04}
-      S -> B : registrar(solicitante, vencimiento, p)
-      S --> Vendedor : estado: vencida
+      S -> B ++ : registrar(solicitante, vencimiento, p)
+      deactivate B
+      S --> Vendedor -- : estado: vencida
     end
   end
 end
+deactivate F
 @enduml

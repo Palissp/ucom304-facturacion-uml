@@ -9,72 +9,73 @@ hide empty members
 hide circle
 skinparam nodesep 35
 skinparam ranksep 70
+skinparam minClassWidth 230
 
 class Factura {
-  numero: Texto
-  fecha: Fecha
-  estado: EstadoFactura
-  subtotal: Decimal
-  descuento: Decimal
-  iva: Decimal
-  total: Decimal
-  agregarLinea(producto: Producto, cantidad: Entero)
-  recalcular()
-  aplicarDescuento(p: Decimal)
-  tienePendiente(): Booleano
-  confirmar()
-  emitir()
+  - numero: Texto
+  - fecha: Fecha
+  - estado: EstadoFactura
+  - subtotal: Decimal
+  - descuento: Decimal
+  - iva: Decimal
+  - total: Decimal
+  + agregarLinea(producto: Producto, cantidad: Entero)
+  + recalcular()
+  + aplicarDescuento(p: Decimal)
+  + tienePendiente(): Booleano
+  + confirmar()
+  + emitir()
 }
 class LineaFactura {
-  cantidad: Entero
-  precioUnitario: Decimal
-  calcularImporte(): Decimal
+  - cantidad: Entero
+  - precioUnitario: Decimal
+  + calcularImporte(): Decimal
 }
 class Producto {
-  codigo: Texto
-  descripcion: Texto
-  precioVigente: Decimal
-  tienePrecio(): Booleano
+  - codigo: Texto
+  - descripcion: Texto
+  - precioVigente: Decimal
+  + tienePrecio(): Booleano
 }
 class Cliente {
-  identificacion: Texto
-  nombre: Texto
+  - identificacion: Texto
+  - nombre: Texto
 }
 class Usuario {
-  nombre: Texto
-  rol: Rol
-  activo: Booleano
+  - nombre: Texto
+  - rol: Rol
+  - activo: Booleano
 }
 class ReglaDescuento {
-  umbral: Decimal
-  requiereAutorizacion(p: Decimal): Booleano
-  cambiarUmbral(nuevo: Decimal, usuario: Usuario)
+  - umbral: Decimal
+  + requiereAutorizacion(p: Decimal): Booleano
+  + cambiarUmbral(nuevo: Decimal, usuario: Usuario)
 }
 class TarifaIVA {
-  porcentaje: Decimal
-  calcularIVA(base: Decimal): Decimal
+  - porcentaje: Decimal
+  + calcularIVA(base: Decimal): Decimal
 }
 class SolicitudDescuento {
-  porcentaje: Decimal
-  estado: EstadoSolicitud
-  fechaHora: FechaHora
-  notificar()
-  autorizar(gerente: Usuario)
-  rechazar(gerente: Usuario)
-  vencer()
+  - porcentaje: Decimal
+  - estado: EstadoSolicitud
+  - fechaHora: FechaHora
+  + notificar()
+  + autorizar(gerente: Usuario)
+  + rechazar(gerente: Usuario)
+  + vencer()
 }
 class ComprobanteElectronico {
-  estado: EstadoComprobante
-  motivo: Texto
-  firmar()
-  enviar()
-  marcarEstado(estado: EstadoComprobante, motivo: Texto)
+  - estado: EstadoComprobante
+  - motivo: Texto
+  + firmar()
+  + enviar()
+  + marcarEstado(estado: EstadoComprobante, motivo: Texto)
 }
 class RegistroBitacora {
-  accion: Texto
-  detalle: Texto
-  fechaHora: FechaHora
-  registrar(usuario: Usuario, accion: Texto, detalle: Texto)
+  - accion: Texto
+  - detalle: Texto
+  - fechaHora: FechaHora
+  + registrar(usuario: Usuario, accion: Texto, detalle: Texto)
 }
 enum Rol <<enumeration>> {
   vendedor
@@ -102,17 +103,18 @@ enum EstadoComprobante <<enumeration>> {
 Factura "1" *-- "1..*" LineaFactura
 LineaFactura "*" --> "1" Producto
 Factura "*" --> "0..1" Cliente
-Factura "*" --> "1" Usuario : vendedor
+Factura "*" --> "+vendedor\n1" Usuario
 Factura "1" *-- "0..*" SolicitudDescuento : {una sola pendiente}
-SolicitudDescuento "*" --> "1" Usuario : solicitante
-SolicitudDescuento "*" --> "0..1" Usuario : resolutor
+SolicitudDescuento "*" -right-> "+solicitante\n1" Usuario
+SolicitudDescuento "*" -right-> "+resolutor\n0..1" Usuario
 Factura "1" *--- "0..1" ComprobanteElectronico
-Factura ....> ReglaDescuento
-Factura ...> TarifaIVA
-Factura ..> RegistroBitacora
-SolicitudDescuento ..> RegistroBitacora
-ReglaDescuento ..> RegistroBitacora
+Factura ....> ReglaDescuento : <<use>>
+Factura ...> TarifaIVA : <<use>>
+Factura ..> RegistroBitacora : <<use>>
+SolicitudDescuento ..> RegistroBitacora : <<use>>
+ReglaDescuento ..> RegistroBitacora : <<use>>
 RegistroBitacora "*" --> "1" Usuario
+SolicitudDescuento -[hidden]right- Usuario
 ' Disposición: tipos auxiliares abajo, sin relaciones (solo ordenan el dibujo)
 Producto -[hidden]down- Rol
 Rol -[hidden]right- EstadoFactura
