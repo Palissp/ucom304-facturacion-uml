@@ -1,0 +1,47 @@
+@startuml seq01
+' Ae5 · Figura 2 · SEQ01 Aplicar y autorizar un descuento (RF05, RF06, RF04 · CU03, CU04)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam sequenceMessageAlign center
+actor Vendedor
+participant ":Factura" as F
+participant ":ReglaDescuento" as R
+participant ":SolicitudDescuento" as S
+actor Gerente
+participant ":RegistroBitacora" as B
+
+Vendedor -> F : aplicarDescuento(p)
+alt p < 0 o p > 100
+  F --> Vendedor : valor rechazado
+else else
+  F -> R : requiereAutorizacion(p)
+  R --> F : requiere: Booleano
+  alt no requiere
+    F -> F : recalcular()
+    F -> B : registrar(vendedor, descuento, p)
+    F --> Vendedor : descuento aplicado
+  else requiere autorización
+    create S
+    F -> S : «create» (p, vendedor)
+    F -> S : notificar()
+    S -> Gerente : aviso de solicitud
+    F --> Vendedor : solicitud pendiente
+    alt autoriza
+      Gerente -> S : autorizar(gerente)
+      S -> F : recalcular()
+      S -> B : registrar(gerente, autorización, p)
+      S --> Vendedor : estado: autorizada
+    else rechaza
+      Gerente -> S : rechazar(gerente)
+      S -> B : registrar(gerente, rechazo, p)
+      S --> Vendedor : estado: rechazada
+    else 15 min sin respuesta
+      S -> S : vencer()
+      note right : {15 min, D04}
+      S -> B : registrar(solicitante, vencimiento, p)
+      S --> Vendedor : estado: vencida
+    end
+  end
+end
+@enduml

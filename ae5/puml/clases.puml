@@ -1,0 +1,121 @@
+@startuml clases
+' Ae5 · Figura 1 · Diagrama de clases del núcleo de ventas y descuentos (Sistema de Facturación)
+' Origen de cada clase y relación: Tablas 3 y 4 del documento Ae5.
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+hide empty members
+hide circle
+skinparam nodesep 35
+skinparam ranksep 70
+
+class Factura {
+  numero: Texto
+  fecha: Fecha
+  estado: EstadoFactura
+  subtotal: Decimal
+  descuento: Decimal
+  iva: Decimal
+  total: Decimal
+  agregarLinea(producto: Producto, cantidad: Entero)
+  recalcular()
+  aplicarDescuento(p: Decimal)
+  tienePendiente(): Booleano
+  confirmar()
+  emitir()
+}
+class LineaFactura {
+  cantidad: Entero
+  precioUnitario: Decimal
+  calcularImporte(): Decimal
+}
+class Producto {
+  codigo: Texto
+  descripcion: Texto
+  precioVigente: Decimal
+  tienePrecio(): Booleano
+}
+class Cliente {
+  identificacion: Texto
+  nombre: Texto
+}
+class Usuario {
+  nombre: Texto
+  rol: Rol
+  activo: Booleano
+}
+class ReglaDescuento {
+  umbral: Decimal
+  requiereAutorizacion(p: Decimal): Booleano
+  cambiarUmbral(nuevo: Decimal, usuario: Usuario)
+}
+class TarifaIVA {
+  porcentaje: Decimal
+  calcularIVA(base: Decimal): Decimal
+}
+class SolicitudDescuento {
+  porcentaje: Decimal
+  estado: EstadoSolicitud
+  fechaHora: FechaHora
+  notificar()
+  autorizar(gerente: Usuario)
+  rechazar(gerente: Usuario)
+  vencer()
+}
+class ComprobanteElectronico {
+  estado: EstadoComprobante
+  motivo: Texto
+  firmar()
+  enviar()
+  marcarEstado(estado: EstadoComprobante, motivo: Texto)
+}
+class RegistroBitacora {
+  accion: Texto
+  detalle: Texto
+  fechaHora: FechaHora
+  registrar(usuario: Usuario, accion: Texto, detalle: Texto)
+}
+enum Rol <<enumeration>> {
+  vendedor
+  gerente
+  contador
+  administrador
+}
+enum EstadoFactura <<enumeration>> {
+  enRegistro
+  confirmada
+  emitida
+}
+enum EstadoSolicitud <<enumeration>> {
+  pendiente
+  autorizada
+  rechazada
+  vencida
+}
+enum EstadoComprobante <<enumeration>> {
+  autorizada
+  noAutorizada
+  pendienteEnvio
+}
+
+Factura "1" *-- "1..*" LineaFactura
+LineaFactura "*" --> "1" Producto
+Factura "*" --> "0..1" Cliente
+Factura "*" --> "1" Usuario : vendedor
+Factura "1" *-- "0..*" SolicitudDescuento : {una sola pendiente}
+SolicitudDescuento "*" --> "1" Usuario : solicitante
+SolicitudDescuento "*" --> "0..1" Usuario : resolutor
+Factura "1" *-- "0..1" ComprobanteElectronico
+Factura ..> ReglaDescuento
+Factura ..> TarifaIVA
+Factura ..> RegistroBitacora
+SolicitudDescuento ..> RegistroBitacora
+ReglaDescuento ..> RegistroBitacora
+RegistroBitacora "*" --> "1" Usuario
+' Disposición: tipos auxiliares abajo, sin relaciones (solo ordenan el dibujo)
+Usuario -[hidden]down- Rol
+Rol -[hidden]right- EstadoFactura
+EstadoFactura -[hidden]right- EstadoSolicitud
+EstadoSolicitud -[hidden]right- EstadoComprobante
+@enduml

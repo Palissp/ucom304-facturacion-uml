@@ -1,0 +1,39 @@
+@startuml seq02
+' Ae5 · Figura 3 · SEQ02 Emitir la factura electrónica (RF07 con RNF03 · CU05)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam sequenceMessageAlign center
+actor Vendedor
+participant ":Factura" as F
+participant ":ComprobanteElectronico" as C
+actor SRI
+participant ":RegistroBitacora" as B
+
+Vendedor -> F : emitir()
+F -> F : tienePendiente()
+alt solicitud pendiente
+  F --> Vendedor : emisión impedida
+else sin solicitud pendiente
+  opt sin comprobante previo
+    create C
+    F -> C : «create»
+  end
+  F -> C : firmar()
+  F -> C : enviar()
+  C -> SRI : comprobante firmado
+  alt autorizada
+    SRI --> C : autorizada
+    C -> C : marcarEstado(autorizada)
+  else no autorizada
+    SRI --> C : no autorizada, motivo
+    C -> C : marcarEstado(noAutorizada, motivo)
+  else falla de envío
+    C -> C : marcarEstado(pendienteEnvio)
+  end
+  C --> F : estado
+  note over F : si autorizada:\nestado = emitida
+  F -> B : registrar(vendedor, emisión, estado)
+  F --> Vendedor : estado de autorización
+end
+@enduml
