@@ -106,16 +106,16 @@ Factura "*" --> "1" Usuario : vendedor
 Factura "1" *-- "0..*" SolicitudDescuento : {una sola pendiente}
 SolicitudDescuento "*" --> "1" Usuario : solicitante
 SolicitudDescuento "*" --> "0..1" Usuario : resolutor
-Factura "1" *-- "0..1" ComprobanteElectronico
-Factura ..> ReglaDescuento
-Factura ..> TarifaIVA
+Factura "1" *--- "0..1" ComprobanteElectronico
+Factura ....> ReglaDescuento
+Factura ...> TarifaIVA
 Factura ..> RegistroBitacora
 SolicitudDescuento ..> RegistroBitacora
 ReglaDescuento ..> RegistroBitacora
 RegistroBitacora "*" --> "1" Usuario
 ' Disposición: tipos auxiliares abajo, sin relaciones (solo ordenan el dibujo)
-Usuario -[hidden]down- Rol
+Producto -[hidden]down- Rol
 Rol -[hidden]right- EstadoFactura
-EstadoFactura -[hidden]right- EstadoSolicitud
+Rol -[hidden]down- EstadoSolicitud
 EstadoSolicitud -[hidden]right- EstadoComprobante
 @enduml
